@@ -1,5 +1,6 @@
 import { getAreas, getDevices, getEntities } from "./helpers";
 import { HassObject, HAState, LovelaceRowConfig, SortConfig } from "./types";
+import { countUsage, getUsageEvents, sortByUsage } from "./usage";
 
 function compare(_a: any, _b: any, method: SortConfig) {
   // lt = a before b (a < b)
@@ -96,6 +97,32 @@ const COMPARISONS: Record<
 };
 
 export async function get_sorter(hass: HassObject, method: SortConfig) {
+  if (method.method === "usage") {
+    return async (values: LovelaceRowConfig[]): Promise<LovelaceRowConfig[]> => {
+      const entityIds = values.map((value) => value?.entity).filter(Boolean);
+      const events = await getUsageEvents(
+        hass,
+        entityIds,
+        Math.max(1, Number(method.days) || 30)
+      );
+      const name = (value: LovelaceRowConfig) => {
+        const state = hass.states[value?.entity];
+        return String(
+          state?.attributes?.friendly_name || value?.entity?.split(".")[1] || value?.entity || ""
+        );
+      };
+      if (!events) return [...values].sort((a, b) => name(a).localeCompare(name(b)));
+      const counts = countUsage(events, entityIds, method.manual_only !== false);
+      return sortByUsage(
+        values,
+        counts,
+        (value) => value?.entity ?? "",
+        name,
+        method.reverse
+      );
+    };
+  }
+
   const prepare = COMPARISONS[method.method];
   if (!prepare) return (x) => x;
 

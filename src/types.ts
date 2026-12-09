@@ -7,6 +7,8 @@ export interface SortConfig {
   count?: number;
   numeric?: boolean;
   ip?: boolean;
+  days?: number;
+  manual_only?: boolean;
 }
 
 interface FilterConfig {
@@ -80,8 +82,9 @@ export interface HAState {
 }
 
 export interface HassObject {
-  states: HAState[];
+  states: Record<string, HAState>;
   callWS: (_: any) => any;
+  user?: { id?: string };
   formatEntityState: (stateObj, state?) => string;
   formatEntityAttributeValue: (stateObj, attribute, value?) => string;
   formatEntityAttributeName: (stateObj, attribute) => string;
