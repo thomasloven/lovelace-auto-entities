@@ -175,7 +175,23 @@ class AutoEntities extends LitElement {
     };
     if (!this.card || newType) {
       const helpers = await (window as any).loadCardHelpers();
-      this.card = await helpers.createCardElement(cardConfig);
+      const card = await helpers.createCardElement(cardConfig);
+      // If the card's resource hasn't loaded yet, Home Assistant returns a
+      // hidden placeholder error card that fires ll-rebuild once the custom
+      // element is defined. Rebuild the card then, as HA's own stack cards do.
+      card.addEventListener(
+        "ll-rebuild",
+        (ev: Event) => {
+          ev.stopPropagation();
+          if (this.card !== card) return;
+          this.card = undefined;
+          this._entities = undefined;
+          this._cardConfig = undefined;
+          this.update_all();
+        },
+        { once: true }
+      );
+      this.card = card;
     } else {
       this.card.setConfig(cardConfig);
     }
